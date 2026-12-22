@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+server/node_modules/
+medifind-mobile/node_modules/
+
+# Build & Cache outputs
+dist/
+.expo/
+medifind-mobile/.expo/
+medifind-mobile/.expo-verify-dist/
+medifind-mobile/.expo-web-verify/
+
+# Environment & Secrets
+.env
+.env.local
+server/.env
+medifind-mobile/.env
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
