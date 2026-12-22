@@ -99,16 +99,12 @@ export const authApi = {
   me: () => apiRequest('/api/auth/me'),
   updateLocation: (payload) =>
     apiRequest('/api/auth/location', { method: 'PUT', body: payload }),
-  forgotPassword: (email) =>
-    apiRequest('/api/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
-  verifyOtp: (email, otp) =>
-    apiRequest('/api/auth/verify-otp', { method: 'POST', body: { email, otp }, auth: false }),
-  resetPassword: (email, otp, newPassword) =>
-    apiRequest('/api/auth/reset-password', {
-      method: 'POST',
-      body: { email, otp, newPassword },
-      auth: false,
-    }),
+  forgotPassword: (payload) =>
+    apiRequest('/api/auth/forgot-password', { method: 'POST', body: payload, auth: false }),
+  verifyOtp: (payload) =>
+    apiRequest('/api/auth/verify-otp', { method: 'POST', body: payload, auth: false }),
+  resetPassword: (payload) =>
+    apiRequest('/api/auth/reset-password', { method: 'POST', body: payload, auth: false }),
 };
 
 export const doctorsApi = {
@@ -118,9 +114,9 @@ export const doctorsApi = {
     ).toString();
     return apiRequest(`/api/doctors${qs ? `?${qs}` : ''}`);
   },
-  get: (id) => apiRequest(`/api/doctors/${id}`),
-  update: (id, payload) =>
-    apiRequest(`/api/doctors/${id}`, { method: 'PUT', body: payload }),
+  getById: (id) => apiRequest(`/api/doctors/${id}`),
+  updateProfile: (id, updates) =>
+    apiRequest(`/api/doctors/${id}`, { method: 'PUT', body: updates }),
   updateAvailability: (id, payload) =>
     apiRequest(`/api/doctors/${id}/availability`, { method: 'PUT', body: payload }),
 };
@@ -150,10 +146,10 @@ export const queueApi = {
       method: 'PATCH',
       body: { action },
     }),
-  toggleQueuePause: (doctorId, queuePaused) =>
+  toggleDoctorPause: (doctorId, queuePaused) =>
     apiRequest(`/api/queue/doctor/${doctorId}/pause`, {
       method: 'PATCH',
-      body: queuePaused !== undefined ? { queuePaused } : {},
+      body: typeof queuePaused === 'boolean' ? { queuePaused } : {},
     }),
 };
 

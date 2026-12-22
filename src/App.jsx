@@ -24,7 +24,7 @@ import { calculateDistanceKm, fetchLiveTravelEstimate } from './utils/distance';
 import { getCurrentLocation, formatShortAddressLabel } from './utils/locationHelper';
 
 function MediFindContent() {
-  const { doctors } = useDoctors();
+  const { doctors, loadingDoctors, refreshDoctors } = useDoctors();
   const { currentUser, authLoading, updateUserLocation, signOut } = useAuth();
   const {
     appointments: bookedAppointments,
@@ -574,12 +574,27 @@ function MediFindContent() {
       {/* Strict Role-Protected Doctor View */}
       <ProtectedRoute role="doctor">
         <main className="flex-1">
-          {activeDoctorProfile && (
+          {activeDoctorProfile ? (
             <DoctorDashboard
               doctor={activeDoctorProfile}
               currentTime={currentTime}
               onNotify={setToastMessage}
             />
+          ) : (
+            <div className="mx-auto my-12 max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xs">
+              <p className="text-sm font-semibold text-slate-700">
+                {loadingDoctors ? 'Loading Doctor Dashboard...' : 'Unable to load doctor profile.'}
+              </p>
+              {!loadingDoctors && (
+                <button
+                  type="button"
+                  onClick={refreshDoctors}
+                  className="mt-3 rounded-xl bg-[#0d9488] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0f766e]"
+                >
+                  Retry
+                </button>
+              )}
+            </div>
           )}
         </main>
       </ProtectedRoute>
