@@ -1,8 +1,26 @@
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim();
+const isNonLocalBrowser =
+  typeof window !== 'undefined' &&
+  window.location.hostname !== 'localhost' &&
+  window.location.hostname !== '127.0.0.1';
+const pointsToLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawApiUrl);
+
+const API_BASE_URL = (
+  rawApiUrl && !(isNonLocalBrowser && pointsToLocalhost)
+    ? rawApiUrl
+    : import.meta.env.PROD
+      ? ''
+      : 'http://localhost:5000'
+).replace(/\/+$/, '');
+
 const AUTH_TOKEN_KEY = 'medifind_jwt_token';
 
 export function getApiBaseUrl() {
   return API_BASE_URL;
+}
+
+export function isServerlessMode() {
+  return API_BASE_URL === '';
 }
 
 export function getAuthToken() {
@@ -43,16 +61,27 @@ export async function apiRequest(path, options = {}) {
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers: reqHeaders,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers: reqHeaders,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (networkErr) {
+    const msg =
+      API_BASE_URL === ''
+        ? 'Network error contacting backend API. Please check your connection.'
+        : `Cannot connect to MediFind backend server (${API_BASE_URL}). Please verify it is running.`;
+    throw new Error(msg);
+  }
 
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const err = new Error(data.error || `Request failed (${response.status})`);
-    err.status = response.status;
+  const contentType = res.headers.get('content-type') || '';
+  const data = contentType.includes('application/json') ? await res.json() : null;
+
+  if (!res.ok) {
+    const err = new Error(data?.error || data?.message || `Request failed (${res.status})`);
+    err.status = res.status;
     err.data = data;
     throw err;
   }
@@ -70,26 +99,28 @@ export const authApi = {
   me: () => apiRequest('/api/auth/me'),
   updateLocation: (payload) =>
     apiRequest('/api/auth/location', { method: 'PUT', body: payload }),
-  forgotPassword: (payload) =>
-    apiRequest('/api/auth/forgot-password', { method: 'POST', body: payload, auth: false }),
-  verifyOtp: (payload) =>
-    apiRequest('/api/auth/verify-otp', { method: 'POST', body: payload, auth: false }),
-  resetPassword: (payload) =>
-    apiRequest('/api/auth/reset-password', { method: 'POST', body: payload, auth: false }),
+  forgotPassword: (email) =>
+    apiRequest('/api/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
+  verifyOtp: (email, otp) =>
+    apiRequest('/api/auth/verify-otp', { method: 'POST', body: { email, otp }, auth: false }),
+  resetPassword: (email, otp, newPassword) =>
+    apiRequest('/api/auth/reset-password', {
+      method: 'POST',
+      body: { email, otp, newPassword },
+      auth: false,
+    }),
 };
 
 export const doctorsApi = {
   list: (params = {}) => {
-    const qs = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== '') qs.set(k, v);
-    });
-    const query = qs.toString();
-    return apiRequest(`/api/doctors${query ? `?${query}` : ''}`);
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return apiRequest(`/api/doctors${qs ? `?${qs}` : ''}`);
   },
-  getById: (id) => apiRequest(`/api/doctors/${id}`),
-  updateProfile: (id, updates) =>
-    apiRequest(`/api/doctors/${id}`, { method: 'PUT', body: updates }),
+  get: (id) => apiRequest(`/api/doctors/${id}`),
+  update: (id, payload) =>
+    apiRequest(`/api/doctors/${id}`, { method: 'PUT', body: payload }),
   updateAvailability: (id, payload) =>
     apiRequest(`/api/doctors/${id}/availability`, { method: 'PUT', body: payload }),
 };
@@ -98,20 +129,15 @@ export const appointmentsApi = {
   create: (payload) =>
     apiRequest('/api/appointments', { method: 'POST', body: payload }),
   list: (params = {}) => {
-    const qs = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== '') qs.set(k, v);
-    });
-    const query = qs.toString();
-    return apiRequest(`/api/appointments${query ? `?${query}` : ''}`);
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return apiRequest(`/api/appointments${qs ? `?${qs}` : ''}`);
   },
   updateStatus: (id, status) =>
     apiRequest(`/api/appointments/${id}/status`, { method: 'PATCH', body: { status } }),
-  savePrescription: (id, prescriptionData) =>
-    apiRequest(`/api/appointments/${id}/prescription`, {
-      method: 'PUT',
-      body: prescriptionData,
-    }),
+  savePrescription: (id, prescription) =>
+    apiRequest(`/api/appointments/${id}/prescription`, { method: 'PUT', body: prescription }),
 };
 
 export const queueApi = {
@@ -124,10 +150,10 @@ export const queueApi = {
       method: 'PATCH',
       body: { action },
     }),
-  toggleDoctorPause: (doctorId, queuePaused) =>
+  toggleQueuePause: (doctorId, queuePaused) =>
     apiRequest(`/api/queue/doctor/${doctorId}/pause`, {
       method: 'PATCH',
-      body: typeof queuePaused === 'boolean' ? { queuePaused } : {},
+      body: queuePaused !== undefined ? { queuePaused } : {},
     }),
 };
 
@@ -145,11 +171,9 @@ export const paymentsApi = {
   markPaid: (appointmentId) =>
     apiRequest(`/api/payments/mark-paid/${appointmentId}`, { method: 'PATCH' }),
   getDoctorReceipts: (params = {}) => {
-    const qs = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== '') qs.set(k, v);
-    });
-    const query = qs.toString();
-    return apiRequest(`/api/payments/doctor-receipts${query ? `?${query}` : ''}`);
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return apiRequest(`/api/payments/doctor-receipts${qs ? `?${qs}` : ''}`);
   },
 };

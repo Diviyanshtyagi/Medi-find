@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
-import { appointmentsApi, queueApi, paymentsApi } from '../services/api';
+import { appointmentsApi, queueApi, paymentsApi, isServerlessMode } from '../services/api';
 import { getSocket } from '../services/socket';
 
 const AppointmentsContext = createContext(null);
@@ -81,7 +81,14 @@ export function AppointmentsProvider({ children }) {
     socket.on('queue:updated', handleQueueUpdated);
     socket.on('token:called', handleTokenCalled);
 
+    const pollId = isServerlessMode()
+      ? setInterval(() => {
+          refreshAppointments();
+        }, 12000)
+      : null;
+
     return () => {
+      if (pollId) clearInterval(pollId);
       socket.off('appointment:updated', handleAppointmentUpdated);
       socket.off('queue:updated', handleQueueUpdated);
       socket.off('token:called', handleTokenCalled);

@@ -22,7 +22,7 @@ import {
 import DoctorAvatar from './DoctorAvatar';
 import LocationPickerModal from './LocationPickerModal';
 import { useAuth } from '../context/AuthContext';
-import { receptionApi } from '../services/api';
+import { receptionApi, isServerlessMode } from '../services/api';
 import { getSocket } from '../services/socket';
 import {
   VOICE_LANGUAGES,
@@ -413,7 +413,14 @@ export default function ReceptionDisplay({ hospitalUser, onSignOut }) {
     socket.on('appointment:updated', handleAppointmentUpdated);
     socket.on('token:called', handleTokenCalled);
 
+    const pollId = isServerlessMode()
+      ? setInterval(() => {
+          fetchReceptionQueue();
+        }, 10000)
+      : null;
+
     return () => {
+      if (pollId) clearInterval(pollId);
       socket.off('queue:updated', handleQueueRefresh);
       socket.off('doctor:updated', handleDoctorUpdated);
       socket.off('appointment:updated', handleAppointmentUpdated);
