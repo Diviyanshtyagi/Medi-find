@@ -138,6 +138,7 @@ export function serializeAppointment(appt) {
     queueStatus: plain.queueStatus || null,
     queueOrder: typeof plain.queueOrder === 'number' ? plain.queueOrder : 0,
     prescription: plain.prescription || null,
+    review: plain.review || null,
     payment: plain.payment
       ? {
           amount: Number(plain.payment.amount ?? plain.fee ?? 0),

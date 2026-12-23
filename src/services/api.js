@@ -173,3 +173,9 @@ export const paymentsApi = {
     return apiRequest(`/api/payments/doctor-receipts${qs ? `?${qs}` : ''}`);
   },
 };
+
+export const reviewsApi = {
+  getForDoctor: (doctorId) => apiRequest(`/api/reviews/doctor/${doctorId}`),
+  submit: (payload) =>
+    apiRequest('/api/reviews', { method: 'POST', body: payload }),
+};

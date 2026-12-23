@@ -9,6 +9,7 @@ import appointmentsRoutes from './routes/appointments.js';
 import queueRoutes from './routes/queue.js';
 import receptionRoutes from './routes/reception.js';
 import paymentsRoutes from './routes/payments.js';
+import reviewsRoutes from './routes/reviews.js';
 
 dotenv.config();
 
@@ -95,6 +96,7 @@ export function createApp({ io = null, autoConnectDb = false } = {}) {
   app.use('/api/queue', queueRoutes);
   app.use('/api/reception', receptionRoutes);
   app.use('/api/payments', paymentsRoutes);
+  app.use('/api/reviews', reviewsRoutes);
 
   return app;
 }

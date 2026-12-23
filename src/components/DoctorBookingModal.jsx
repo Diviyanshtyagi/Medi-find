@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import DoctorAvatar from './DoctorAvatar';
 import LocationDirectionsPanel from './LocationDirectionsPanel';
+import DoctorReviewsPanel from './DoctorReviewsPanel';
 import DemoPaymentModal from './DemoPaymentModal';
 import PaymentReceiptModal from './PaymentReceiptModal';
 import PaymentBadge, { FeeBreakdownBox } from './PaymentBadge';
@@ -354,6 +355,18 @@ export default function DoctorBookingModal({
               <Navigation className="h-4 w-4" />
               <span>Location & Directions</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('reviews')}
+              className={`inline-flex items-center gap-1.5 border-b-2 px-3.5 pb-2.5 text-xs font-bold transition sm:text-sm cursor-pointer ${
+                activeTab === 'reviews'
+                  ? 'border-amber-500 text-amber-700'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+              <span>Reviews ({doctor.reviewCount})</span>
+            </button>
           </div>
 
           {availabilityStatus === 'available_now' && onJoinWalkInQueue && (
@@ -383,6 +396,8 @@ export default function DoctorBookingModal({
               locationError={locationError}
               onRequestLocation={onRequestLocation}
             />
+          ) : activeTab === 'reviews' ? (
+            <DoctorReviewsPanel doctor={doctor} />
           ) : confirmedAppt ? (
             /* Confirmation View */
             <div className="py-4 text-center">

@@ -110,3 +110,8 @@ export const paymentsApi = {
   getDoctorReceipts: (params = {}) =>
     apiClient.get('/payments/doctor-receipts', { params }),
 };
+
+export const reviewsApi = {
+  getForDoctor: (doctorId) => apiClient.get(`/reviews/doctor/${doctorId}`),
+  submit: (payload) => apiClient.post('/reviews', payload),
+};

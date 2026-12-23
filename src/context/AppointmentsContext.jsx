@@ -1,12 +1,14 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
-import { appointmentsApi, queueApi, paymentsApi, isServerlessMode } from '../services/api';
+import { useDoctors } from './DoctorsContext';
+import { appointmentsApi, queueApi, paymentsApi, reviewsApi, isServerlessMode } from '../services/api';
 import { getSocket } from '../services/socket';
 
 const AppointmentsContext = createContext(null);
 
 export function AppointmentsProvider({ children }) {
   const { currentUser } = useAuth();
+  const { applyDoctorUpdate } = useDoctors();
   const [appointments, setAppointments] = useState([]);
   const [clinicQueues, setClinicQueues] = useState([]);
 
@@ -264,6 +266,22 @@ export function AppointmentsProvider({ children }) {
     return res.appointment;
   }, []);
 
+  const submitAppointmentReview = useCallback(
+    async (appointmentId, { rating, comment }) => {
+      const res = await reviewsApi.submit({ appointmentId, rating, comment });
+      if (res.appointment) {
+        setAppointments((prev) =>
+          prev.map((a) => (a.id === appointmentId ? res.appointment : a))
+        );
+      }
+      if (res.doctor) {
+        applyDoctorUpdate(res.doctor);
+      }
+      return res;
+    },
+    [applyDoctorUpdate]
+  );
+
   return (
     <AppointmentsContext.Provider
       value={{
@@ -283,6 +301,7 @@ export function AppointmentsProvider({ children }) {
         verifyPayment,
         refundAppointmentPayment,
         markAppointmentAsPaid,
+        submitAppointmentReview,
         refreshAppointments,
         refreshClinicQueues,
       }}

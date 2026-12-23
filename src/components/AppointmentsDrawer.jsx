@@ -18,6 +18,7 @@ import {
   UserCheck,
   CreditCard,
   Receipt,
+  Star,
 } from 'lucide-react';
 import DoctorAvatar from './DoctorAvatar';
 import AppointmentFilterBar from './AppointmentFilterBar';
@@ -25,6 +26,7 @@ import DigitalPrescriptionModal from './DigitalPrescriptionModal';
 import LiveClinicQueueTracker from './LiveClinicQueueTracker';
 import DemoPaymentModal from './DemoPaymentModal';
 import PaymentReceiptModal from './PaymentReceiptModal';
+import RateDoctorModal from './RateDoctorModal';
 import PaymentBadge from './PaymentBadge';
 import { useAppointments } from '../context/AppointmentsContext';
 import { openRazorpayCheckout } from '../services/razorpay';
@@ -73,6 +75,7 @@ export default function AppointmentsDrawer({
     checkInAppointment,
     createPaymentOrder,
     verifyPayment,
+    submitAppointmentReview,
     refreshAppointments,
   } = useAppointments();
   const [confirmCancelId, setConfirmCancelId] = useState(null);
@@ -83,6 +86,7 @@ export default function AppointmentsDrawer({
   const [sortBy, setSortBy] = useState('date_asc');
   const [viewingRxApptId, setViewingRxApptId] = useState(null);
   const [viewingReceiptApptId, setViewingReceiptApptId] = useState(null);
+  const [ratingApptId, setRatingApptId] = useState(null);
   const [payingApptId, setPayingApptId] = useState(null);
   const [demoPayState, setDemoPayState] = useState(null); // { orderData, appointment }
 
@@ -129,6 +133,11 @@ export default function AppointmentsDrawer({
   const viewingReceiptAppointment = useMemo(
     () => patientAppointments.find((a) => a.id === viewingReceiptApptId) || null,
     [patientAppointments, viewingReceiptApptId]
+  );
+
+  const ratingAppointment = useMemo(
+    () => patientAppointments.find((a) => a.id === ratingApptId) || null,
+    [patientAppointments, ratingApptId]
   );
 
   const handlePayNow = async (appt) => {
@@ -554,6 +563,29 @@ export default function AppointmentsDrawer({
                           </button>
                         )}
 
+                        {isCompleted && (
+                          <button
+                            type="button"
+                            onClick={() => setRatingApptId(appt.id)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                              appt.review?.rating
+                                ? 'border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                : 'bg-amber-500 text-white shadow-2xs hover:bg-amber-600'
+                            }`}
+                          >
+                            <Star
+                              className={`h-3.5 w-3.5 ${
+                                appt.review?.rating ? 'fill-amber-400 text-amber-500' : 'fill-white text-white'
+                              }`}
+                            />
+                            <span>
+                              {appt.review?.rating
+                                ? `Rated ${appt.review.rating}/5 · Edit`
+                                : 'Rate Doctor'}
+                            </span>
+                          </button>
+                        )}
+
                         {doc?.coordinates && (
                           <a
                             href={getGoogleMapsDirectionsUrl(doc.coordinates, userLocation)}
@@ -662,6 +694,18 @@ export default function AppointmentsDrawer({
           onNotify?.(msg);
         }}
         onClose={() => setDemoPayState(null)}
+      />
+
+      {/* Rate Doctor & Review Modal */}
+      <RateDoctorModal
+        isOpen={Boolean(ratingAppointment)}
+        appointment={ratingAppointment}
+        doctor={ratingAppointment ? doctorById.get(ratingAppointment.doctorId) : null}
+        onSubmit={async (apptId, reviewPayload) => {
+          await submitAppointmentReview(apptId, reviewPayload);
+          onNotify?.('Thank you! Your rating has been saved.');
+        }}
+        onClose={() => setRatingApptId(null)}
       />
     </div>
   );

@@ -153,6 +153,17 @@ const appointmentSchema = new mongoose.Schema(
       type: prescriptionSchema,
       default: null,
     },
+    review: {
+      type: new mongoose.Schema(
+        {
+          rating: { type: Number, min: 1, max: 5, required: true },
+          comment: { type: String, default: '', trim: true },
+          ratedAt: { type: Date, default: Date.now },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
     payment: {
       type: paymentSchema,
       default: () => ({

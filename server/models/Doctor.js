@@ -88,6 +88,14 @@ const doctorSchema = new mongoose.Schema(
       type: Number,
       default: 1,
     },
+    baseRating: {
+      type: Number,
+      default: null,
+    },
+    baseReviewCount: {
+      type: Number,
+      default: null,
+    },
     treatedSymptoms: {
       type: [String],
       default: ['General Consultation'],

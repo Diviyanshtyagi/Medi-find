@@ -105,6 +105,13 @@ export function DoctorsProvider({ children }) {
     return res.doctor;
   }, []);
 
+  const applyDoctorUpdate = useCallback((updatedDoctor) => {
+    if (!updatedDoctor?.id) return;
+    setDoctors((prev) =>
+      prev.map((doc) => (doc.id === updatedDoctor.id ? updatedDoctor : doc))
+    );
+  }, []);
+
   const getDoctorRawSlotsForDate = useCallback((doctor, dateKey) => {
     if (
       doctor.dateSlotOverrides &&
@@ -122,6 +129,7 @@ export function DoctorsProvider({ children }) {
         doctors,
         loadingDoctors,
         refreshDoctors,
+        applyDoctorUpdate,
         updateDoctorProfile,
         setDoctorManualStatus,
         toggleDoctorQueuePaused,
