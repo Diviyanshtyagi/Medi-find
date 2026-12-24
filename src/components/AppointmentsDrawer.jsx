@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   X,
   CalendarCheck2,
@@ -90,19 +90,25 @@ export default function AppointmentsDrawer({
   const [payingApptId, setPayingApptId] = useState(null);
   const [demoPayState, setDemoPayState] = useState(null); // { orderData, appointment }
 
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!isOpen) {
       setConfirmCancelId(null);
       return;
     }
     refreshAppointments();
+  }, [isOpen, refreshAppointments]);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
     function onKeyDown(e) {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current?.();
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose, refreshAppointments]);
+  }, [isOpen]);
 
   const patientAppointments = useMemo(() => {
     if (currentUser?.role !== 'patient') return [];

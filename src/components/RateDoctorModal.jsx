@@ -23,14 +23,18 @@ export default function RateDoctorModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  const appointmentId = appointment?.id || null;
+
   useEffect(() => {
-    if (isOpen && appointment) {
-      setRating(appointment.review?.rating || 5);
+    if (isOpen && appointmentId) {
+      setRating(appointment?.review?.rating || 5);
       setHovered(0);
-      setComment(appointment.review?.comment || '');
+      setComment(appointment?.review?.comment || '');
       setError('');
     }
-  }, [isOpen, appointment]);
+    // Only re-initialize form when modal opens or targets a different appointment
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, appointmentId]);
 
   if (!isOpen || !appointment) return null;
 
@@ -53,7 +57,10 @@ export default function RateDoctorModal({
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
-      onClick={onClose}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
       role="dialog"
       aria-modal="true"
     >
